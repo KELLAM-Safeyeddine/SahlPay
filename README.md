@@ -1,7 +1,7 @@
 # SahlPay - Projet complet
 
 **Binôme : KELLAM Safeyeddine et TOURAS Adam**
-**Groupe : 5IASD-1 · Encadrant : Emmanuel Nzobantou · Année : 2026-2027**
+**Groupe : 5IASD-1 · Encadrant : Mr Emmanuel Nzobantou · Année : 2026-2027**
 
 Nous avons réuni les six parties du projet Écosystème Big Data 2 (EMSI, 5ème année, 2026-2027) et les livrables de la section 4.1 du sujet. Nous analysons les événements d'un portefeuille mobile fictif, SahlPay.ma, sans charger PostgreSQL. Nous avons séparé nos rendus intermédiaires dans [SahlPAY_Jalon1](https://github.com/KELLAM-Safeyeddine/SahlPAY_Jalon1) (Parties 1-3, échéance 22 novembre 2026) et [SahlPAY_Jalon2](https://github.com/KELLAM-Safeyeddine/SahlPAY_Jalon2) (Parties 4-6 et soutenance, échéance 20 décembre 2026). Nous fournissons ici le code complet, le rapport source/PDF et les preuves réellement produites.
 
@@ -256,11 +256,11 @@ Les offsets finaux committés sont **20 530 / 20 264 / 20 299** pour les partiti
 
 Sur les 33 micro-batches non vides de production Silver de référence, nous avons mesuré une durée médiane de trigger de 1,289 s, un débit traité médian déclaré par Spark de 178,034 lignes/s et un âge médian du plus récent événement de 1,316 s à la fin du batch. Le rattrapage historique participe à ce débit, qui diffère du débit du producteur à 20/s. Nous ne présentons pas l'âge du plus récent événement comme un percentile de latence de toutes les transactions.
 
-## Captures réelles et provenance
+## Captures et provenance
 
 Nous avons également exécuté les six parties dans ce dépôt sur des volumes Compose neufs : run_batch.sh, une session PySpark depuis Jupyter, les deux applications streaming, GraphFrames, GraphX via sbt et la relecture Delta. Cette expérience contient 50 000 événements rejoués, 49 008 lignes Silver streaming et 36 fenêtres Gold finalisées, sans doublon de clé et avec les trois partitions rattrapées. Ces contrôles figurent dans execution_context.txt et restent distincts des mesures de référence des jalons.
 
-Nous avons intégré trois captures réelles dans `docs/preuves/` et dans le rapport :
+Nous avons intégré trois captures dans `docs/preuves/` et dans le rapport :
 
 | Capture | Contenu et provenance |
 |---|---|

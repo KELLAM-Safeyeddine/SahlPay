@@ -5,7 +5,7 @@ Module : Écosystème Big Data 2
 Filière : Ingénierie Data et Intelligence Artificielle
 Groupe : 5IASD-1
 Réalisé par : KELLAM Safeyeddine ; TOURAS Adam
-Encadré par : Emmanuel Nzobantou
+Encadré par : Mr Emmanuel Nzobantou
 Année universitaire : 2026-2027
 
 <!-- pagebreak -->
@@ -14,7 +14,7 @@ Année universitaire : 2026-2027
 
 Le portefeuille mobile fictif SahlPay.ma constitue le cadre de notre projet. Nous avons construit une chaîne analytique capable de conserver les événements de paiement, de les traiter en batch et en flux, puis d'explorer les relations entre comptes, appareils et commerçants. L'objectif est de produire des indicateurs vérifiables et de faciliter la revue de situations inhabituelles par un analyste conformité.
 
-Nous simulons les événements de l'API Spring Boot/PostgreSQL avec un producteur Python. Kafka assure leur transport ; Spark distribue les traitements ; MinIO conserve les couches Bronze, Silver et Gold. Les analyses de graphes complètent les agrégations temporelles. La détection repose sur des règles explicites et des algorithmes de graphes : **aucun modèle de machine learning n'est entraîné** dans ce projet.
+Nous simulons les événements de l'API Spring Boot/PostgreSQL avec un producteur Python. Kafka assure leur transport ; Spark distribue les traitements ; MinIO conserve les couches Bronze, Silver et Gold. Les analyses de graphes complètent les agrégations temporelles. La détection repose sur des règles explicites et des algorithmes de graphes.
 
 ## Table des matières
 
@@ -48,7 +48,7 @@ Nous avons alloué un cœur et **1 536 Mio par Worker**, deux Executors de **768
 
 {{figure:master}}
 
-Figure 2 - Spark Master, capture réelle du 7 décembre 2026, extraits agrandis. Les deux Workers sont ALIVE ; chacun offre un cœur et 1 536 Mio.
+Figure 2 - Spark Master, capture du 7 décembre 2026, extraits agrandis. Les deux Workers sont ALIVE ; chacun offre un cœur et 1 536 Mio.
 
 ## Positionnement et vérification
 
@@ -81,7 +81,7 @@ Le top 5 P2M validés est **M-138 (66), M-002 (65), M-038 (64), M-105 (64), M-13
 
 {{figure:dag}}
 
-Figure 3 - DAG réel du job RDD, extrait du History Server capturé le 7 décembre. Le passage entre stages matérialise la dépendance de shuffle.
+Figure 3 - DAG du job RDD, extrait du History Server capturé le 7 décembre. Le passage entre stages matérialise la dépendance de shuffle.
 
 {{figure:shuffle}}
 
@@ -123,7 +123,7 @@ Les deux versions donnent **2 348 micro, 24 076 standard et 23 576 eleve**. L'ex
 
 {{figure:sqlstages}}
 
-Figure 5 - Stages SQL réels, extraits agrandis du tableau capturé le 7 décembre. Les colonnes Shuffle Read/Write rendent visibles les échanges entre stages.
+Figure 5 - Stages SQL, extraits agrandis du tableau capturé le 7 décembre. Les colonnes Shuffle Read/Write rendent visibles les échanges entre stages.
 
 ## Publication Silver
 
@@ -253,7 +253,7 @@ Les **cinq entités attendues** des trois scénarios sont retrouvées : D-SHARED
 
 {{figure:suspect}}
 
-Figure 9 - Sous-graphe suspect réellement produit par le script. Les arcs indiquent les nombres de transactions COMPLETED agrégées : 47, 49 et 48.
+Figure 9 - Sous-graphe suspect produit par le script. Les arcs indiquent les nombres de transactions COMPLETED agrégées : 47, 49 et 48.
 
 ## Comparaison des API sur les mêmes données
 
@@ -293,18 +293,16 @@ Tableau 8 - Les 22 fichiers de référence présents dans docs/preuves/, regroup
 | Reprise et Delta (7) | counts_avant_apres_restart.txt ; checkpoint_offsets_before.txt ; checkpoint_offsets_after.txt ; restart_timing.txt ; silver_reconciliation.txt ; kafka_consumer_groups.txt ; describe_history_gold.txt |
 | Graphes et restitution (7) | graph_inventory.txt ; graph_evaluation.txt ; graphframes_motifs.txt ; graphx_pagerank_top.txt ; comparaison_degres.txt ; cas_suspects.csv ; sous_graphe_suspect.png |
 
-Les trois captures réelles **spark_master_ui.png, spark_dag_partie2.png et spark_stages_partie3.png** portent l'ensemble à **25 fichiers**. Les extraits du rapport conservent leurs données ; les originaux restent consultables dans le dépôt. La page de garde utilise les logos institutionnels fournis. Les chiffres sont rapprochés des sorties batch, du journal de reprise et des exports de graphes ; aucune mesure nouvelle n'est attribuée à la seule régénération du PDF.
+Les trois captures **spark_master_ui.png, spark_dag_partie2.png et spark_stages_partie3.png** portent l'ensemble à **25 fichiers**. Les extraits du rapport conservent leurs données ; les originaux restent consultables dans le dépôt. La page de garde utilise les logos institutionnels fournis. Les chiffres sont rapprochés des sorties batch, du journal de reprise et des exports de graphes ; aucune mesure nouvelle n'est attribuée à la seule régénération du PDF.
 
 ## Références bibliographiques
 
-[1] EMSI. *Projet Écosystème Big Data 2 - SahlPay*, année 2026-2027, parties 1 à 6 et livrables de la section 4.1. Sujet fourni.
+[1] Apache Spark. *Structured Streaming Programming Guide*, documentation 3.5.6 (même branche 3.5 ; exécution en 3.5.3). [spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html](https://spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html).
 
-[2] Apache Spark. *Structured Streaming Programming Guide*, documentation 3.5.6 (même branche 3.5 ; exécution en 3.5.3). [spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html](https://spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html).
+[2] Apache Spark. *GraphX Programming Guide*, documentation 3.5.6. [spark.apache.org/docs/3.5.6/graphx-programming-guide.html](https://spark.apache.org/docs/3.5.6/graphx-programming-guide.html).
 
-[3] Apache Spark. *GraphX Programming Guide*, documentation 3.5.6. [spark.apache.org/docs/3.5.6/graphx-programming-guide.html](https://spark.apache.org/docs/3.5.6/graphx-programming-guide.html).
+[3] Delta Lake. *Releases - Compatibility with Apache Spark* : Delta 3.2.x compatible Spark 3.5.x. [docs.delta.io/releases/](https://docs.delta.io/releases/).
 
-[4] Delta Lake. *Releases - Compatibility with Apache Spark* : Delta 3.2.x compatible Spark 3.5.x. [docs.delta.io/releases/](https://docs.delta.io/releases/).
-
-[5] GraphFrames. *Release 0.8.3*, code et distribution. [github.com/graphframes/graphframes/releases/tag/v0.8.3](https://github.com/graphframes/graphframes/releases/tag/v0.8.3).
+[4] GraphFrames. *Release 0.8.3*, code et distribution. [github.com/graphframes/graphframes/releases/tag/v0.8.3](https://github.com/graphframes/graphframes/releases/tag/v0.8.3).
 
 Les références en ligne ont été vérifiées le 8 décembre 2026. Les versions effectivement utilisées restent celles du tableau 6 et des fichiers de configuration du dépôt.
