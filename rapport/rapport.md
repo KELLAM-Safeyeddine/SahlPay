@@ -5,7 +5,7 @@ Module : Écosystème Big Data 2
 Filière : Ingénierie Data et Intelligence Artificielle
 Groupe : 5IASD-1
 Réalisé par : KELLAM Safeyeddine ; TOURAS Adam
-Encadré par : Mr Emmanuel Nzobantou
+Encadré par : M. Emmanuel Nzobantou
 Année universitaire : 2026-2027
 
 <!-- pagebreak -->
@@ -42,7 +42,7 @@ Figure 1 - Architecture analytique SahlPay. Les trois couches résident dans le 
 
 ## Organisation Master/Worker
 
-Le **Driver**, exécuté dans Jupyter, construit les plans et ordonnance les jobs. Le **SparkContext** relie l'application au cluster et expose les opérations RDD. Le **Cluster Manager**, ici le Master standalone, attribue les ressources des Workers. Les **Executors** exécutent les tâches, échangent les partitions du shuffle et conservent données ou état. Un Worker gère des ressources ; il est distinct de l'Executor d'une application.
+Le **Driver**, exécuté dans Jupyter, construit les plans et ordonnance les jobs. Le **SparkContext** relie l'application au cluster et expose les opérations RDD. Le **Cluster Manager**, ici le Master standalone, attribue les ressources des Workers. Les **Executors** exécutent les tâches, échangent les partitions du shuffle et conservent données ou état. Un Worker gère des ressources ; il est distinct de l'Executor d'une application [1].
 
 Nous avons alloué un cœur et **1 536 Mio par Worker**, deux Executors de **768 Mio** et un Driver de **1 Gio**. Docker Compose démarre Kafka en KRaft, le Master, deux Workers, MinIO, Jupyter et le History Server. L'initialisation crée le bucket lake et le topic transactions à **trois partitions**.
 
@@ -91,7 +91,7 @@ Figure 4 - Stages 0 et 1 : deux extraits du même tableau Spark, agrandis à éc
 
 `map`, `filter`, `reduceByKey` et `mapValues` décrivent des transformations lazy ; `collect` et `takeOrdered` déclenchent les actions. Le DAG relie les partitions. reduceByKey combine localement puis redistribue les valeurs d'une même ville : cette dépendance large sépare les stages. Notre `toDebugString()` contient ShuffledRDD.
 
-Le lineage permet de reconstruire une partition perdue à partir des transformations et de Bronze, si la source reste disponible. Cette propriété est expliquée au niveau du mécanisme ; aucune mesure de panne de Worker ne lui est attribuée.
+Le lineage permet de reconstruire une partition perdue à partir des transformations et de Bronze, si la source reste disponible [2]. Cette propriété est expliquée au niveau du mécanisme ; aucune mesure de panne de Worker ne lui est attribuée.
 
 <!-- pagebreak -->
 
@@ -103,7 +103,7 @@ Nous lisons le JSONL et merchants.json avec deux **StructType explicites**, sans
 
 La sortie `explain(True)` distingue plan parsé, plan analysé (résolution des types/noms), plan logique optimisé par **Catalyst** et plan physique. Les filtres status/type précèdent la jointure et la projection réduit les colonnes du référentiel. La diffusion explicite des 300 commerçants conduit à **BroadcastHashJoin, BuildRight**, avec BroadcastExchange. Une autre volumétrie ou configuration pourrait conduire à SortMergeJoin.
 
-Un **RDD** porte des objets et fonctions générales ; Catalyst ne connaît pas la sémantique d'une lambda Python. Un **DataFrame** fournit schéma et expressions optimisables. Un **Dataset Scala** ajoute le typage statique par Encoder ; côté JVM, un DataFrame est un Dataset[Row]. PySpark n'offre pas cette même API statiquement typée. **Tungsten** améliore représentation mémoire/binaire et génération de code JVM, sans supprimer les coûts réseau, disque ou Python.
+Un **RDD** porte des objets et fonctions générales ; Catalyst ne connaît pas la sémantique d'une lambda Python. Un **DataFrame** fournit schéma et expressions optimisables. Un **Dataset Scala** ajoute le typage statique par Encoder ; côté JVM, un DataFrame est un Dataset[Row]. PySpark n'offre pas cette même API statiquement typée [3]. **Tungsten** améliore représentation mémoire/binaire et génération de code JVM, sans supprimer les coûts réseau, disque ou Python [4].
 
 ## UDF et expression native
 
@@ -137,7 +137,7 @@ Le producteur `--mode kafka --rate 20` a émis **1 200 événements en 60,029 s*
 
 ## Modèle source, transformation et sink
 
-Kafka constitue une source rejouable. `readStream.format("kafka")` lit les messages, `from_json` applique le schéma de la Partie 3 et les transformations définissent une table de résultats mise à jour au fil d'une entrée non bornée. Chaque requête relie une source, un plan de transformation et un sink avec checkpoint dédié.
+Kafka constitue une source rejouable. `readStream.format("kafka")` lit les messages, `from_json` applique le schéma de la Partie 3 et les transformations définissent une table de résultats mise à jour au fil d'une entrée non bornée. Chaque requête relie une source, un plan de transformation et un sink avec checkpoint dédié [5].
 
 Nous publions le flux brut en console en **append** et conservons parallèlement le JSON original dans `lake/bronze/transactions_raw/`. Le sink texte préserve chaque message JSON sans le réencoder dans une chaîne JSON. Le comptage par city/status utilise **complete** ; une agrégation temporelle séparée sert à observer le watermark.
 
@@ -159,7 +159,7 @@ La sonde a été émise le **19 novembre 2026 à 21:15:37.172460 UTC**, avec eve
 
 Figure 6 - Position de la sonde et du watermark dans la fenêtre [21:00, 21:10[. La fenêtre demeure ouverte car sa borne de fin dépasse le watermark.
 
-Un événement de quinze minutes de retard n'est donc pas automatiquement rejeté : ici, sa fenêtre finit après le watermark. Une fenêtre déjà finalisée peut exclure ces données. La garantie protège les événements suffisamment récents ; au-delà du délai, l'acceptation n'est pas garantie. La preuve watermark_late_example.txt conserve logs, offset et métriques de cette observation.
+Un événement de quinze minutes de retard n'est donc pas automatiquement rejeté : ici, sa fenêtre finit après le watermark. Une fenêtre déjà finalisée peut exclure ces données. La garantie protège les événements suffisamment récents ; au-delà du délai, l'acceptation n'est pas garantie [5]. La preuve watermark_late_example.txt conserve logs, offset et métriques de cette observation.
 
 ## Mesures de progression
 
@@ -183,7 +183,7 @@ Les tumbling sont disjointes ; les sliding se chevauchent. Les sessions fusionne
 
 ## Delta et conditions de l'exactly-once
 
-Gold `kpi_city_10min/` utilise Delta : journal transactionnel, transactions ACID, relecture batch et DESCRIBE HISTORY. DeltaSparkSessionExtension, DeltaCatalog et S3SingleDriverLogStore sont activés pour MinIO, avec **un Driver écrivain par table**. L'exactly-once associe source rejouable, checkpoint intact et sink transactionnel/idempotent. Un batch non committé peut être relu ; Delta et le journal du sink fichiers évitent sa republication sous la même identité. La console peut réimprimer un batch. Ces garanties supposent rétention Kafka suffisante, stockage intact et topologie à état compatible avec le checkpoint.
+Gold `kpi_city_10min/` utilise Delta : journal transactionnel, transactions ACID, relecture batch et DESCRIBE HISTORY [6]. DeltaSparkSessionExtension, DeltaCatalog et S3SingleDriverLogStore sont activés pour MinIO, avec **un Driver écrivain par table**. L'exactly-once associe source rejouable, checkpoint intact et sink transactionnel/idempotent [5], [6]. Un batch non committé peut être relu ; Delta et le journal du sink fichiers évitent sa republication sous la même identité. La console peut réimprimer un batch. Ces garanties supposent rétention Kafka suffisante, stockage intact et topologie à état compatible avec le checkpoint.
 
 ## Expérience d'arrêt et de redémarrage
 
@@ -208,7 +208,9 @@ Le topic inclut plusieurs runs, dont un flux préliminaire ; l'identité suppose
 
 <!-- pagebreak -->
 
-# Partie 6 - Modèle du graphe et méthodes
+# Partie 6 - Analyse des graphes
+
+## 6.1 - Modèle du graphe et méthodes
 
 Nous partons de la Silver historique, filtrons COMPLETED et dédoublonnons tx_id/status. Les sommets portent un identifiant stable préfixé par leur type. Les arêtes dirigées sont agrégées par src, dst et relation, avec **transaction_count** et **amount_total_mad**.
 
@@ -224,9 +226,9 @@ Pour GraphX, nous calculons un **VertexId Long** à partir des **60 premiers bit
 
 ## Motifs GraphFrames et algorithmes GraphX
 
-Nous instancions `GraphFrame(vertices, edges)`. `find()` recherche les appareils partagés par deux comptes, les cycles dirigés de trois transferts et les chaînes compte vers compte vers commerçant. Les filtres de relation, l'exclusion des auto-paires et la suppression des rotations évitent les confusions et répétitions. Nous exportons inDegrees/outDegrees du graphe complet et du sous-graphe de transferts.
+Nous instancions `GraphFrame(vertices, edges)`. `find()` recherche les appareils partagés par deux comptes, les cycles dirigés de trois transferts et les chaînes compte vers compte vers commerçant [7]. Les filtres de relation, l'exclusion des auto-paires et la suppression des rotations évitent les confusions et répétitions. Nous exportons inDegrees/outDegrees du graphe complet et du sous-graphe de transferts.
 
-Scala construit `Graph(verticesRDD, edgesRDD)` et calcule degrees, connectedComponents et pageRank sur **TRANSFERS_TO**, avec tous les wallets, y compris isolés. Les composantes sont faiblement connexes ; la tolérance de PageRank est **0,0001**. Les relations sont structurelles, sans pondération par nombre ou montant : degré et volume de virements répondent à des questions différentes.
+Scala construit `Graph(verticesRDD, edgesRDD)` et calcule degrees, connectedComponents et pageRank sur **TRANSFERS_TO**, avec tous les wallets, y compris isolés. Les composantes sont faiblement connexes ; la tolérance de PageRank est **0,0001** [8]. Les relations sont structurelles, sans pondération par nombre ou montant : degré et volume de virements répondent à des questions différentes.
 
 ## Environnement reproductible
 
@@ -239,17 +241,26 @@ Tableau 6 - Versions validées et coordonnées des principales dépendances.
 | Delta / connecteur Kafka | delta-spark 3.2.1 / spark-sql-kafka-0-10_2.12 3.5.3 |
 | S3A / SDK AWS / sbt | hadoop-aws 3.3.4 / aws-java-sdk-bundle 1.12.262 / 1.10.2 |
 
-Le script submit.sh transmet ces packages à spark-submit. Le build sbt compile le JAR, puis lance GraphX avec les ouvertures Java 17 et la distribution du code/S3A aux Executors. Le README détaille l'exécution Docker et la commande sbt package/run sur `s3a://lake/gold/graph_analysis`.
+Le script submit.sh transmet ces packages à spark-submit. Le build sbt compile le JAR, puis lance GraphX avec les ouvertures Java 17 et la distribution du code/S3A aux Executors. Notre guide technique détaille l'exécution Docker et la commande sbt package/run sur `s3a://lake/gold/graph_analysis`.
 
 <!-- pagebreak -->
 
-# Partie 6 - Résultats et interprétation
+# 6.2 - Résultats et interprétation
 
 ## Seuils et validation des scénarios
 
-Nous signalons un appareil partagé par **au moins 5 comptes**, un collecteur recevant **au moins 20 virements de 5 émetteurs distincts**, une composante d'**au moins 25 wallets**, ou un cycle dirigé de longueur trois. Les seuils principaux sont paramétrables. Une chaîne compte-compte-commerçant reste un motif descriptif.
+Nous synthétisons les alertes de cas_suspects.csv selon nos seuils paramétrables. Une chaîne compte-compte-commerçant reste un motif descriptif.
 
-Les **cinq entités attendues** des trois scénarios sont retrouvées : D-SHARED avec **20 comptes**, W-CYCLE-A/B/C, et W-COLLECTOR avec **1 478 virements de 30 émetteurs**. Les **sept alertes distinctes** incluent deux composantes de **69 et 31 wallets** hors injections. Nous les comptons comme **deux faux positifs estimés**, sous l'hypothèse synthétique que tout cas non injecté est négatif. Cette hypothèse ne mesure pas un taux réel de fraude.
+Tableau 7 - Synthèse des anomalies, d'après les cas suspects et l'évaluation du graphe.
+
+| Type et entité | Seuil de signalement | Mesure observée | Interprétation |
+|---|---|---|---|
+| Appareil D-SHARED | Au moins 5 comptes | 20 comptes | 1 appareil injecté retrouvé |
+| Collecteur W-COLLECTOR | Au moins 20 virements et 5 émetteurs | 1 478 virements ; 30 émetteurs | 1 compte injecté retrouvé |
+| Cycle W-CYCLE-A/B/C | Cycle dirigé de longueur 3 | 3 comptes ; arcs de 47, 49 et 48 transactions | 3 comptes injectés retrouvés |
+| Composantes de transferts | Au moins 25 wallets | 69 et 31 wallets | 2 alertes hors injections |
+
+Nous retrouvons les **cinq entités attendues** et obtenons **sept alertes distinctes**. Les deux composantes hors injections représentent **deux faux positifs estimés**, sous l'hypothèse synthétique que tout cas non injecté est négatif. Cette hypothèse ne mesure pas un taux réel de fraude.
 
 {{figure:suspect}}
 
@@ -259,7 +270,7 @@ Figure 9 - Sous-graphe suspect produit par le script. Les arcs indiquent les nom
 
 Les degrés concordent sur **1 038 wallets, sans écart**, après jointure externe par identifiant. GraphFrames facilite motifs et filtres SQL ; GraphX propose VertexRDD/EdgeRDD et des algorithmes Scala.
 
-Tableau 7 - Temps mesurés sur le même sous-graphe de transferts, en secondes.
+Tableau 8 - Temps mesurés sur le même sous-graphe de transferts, en secondes.
 
 | Traitement | GraphFrames | GraphX |
 |---|---|---|
@@ -283,7 +294,7 @@ La portée reste celle d'une preuve de concept : API/PostgreSQL simulés, Kafka 
 
 ## Inventaire des preuves vérifiées
 
-Tableau 8 - Les 22 fichiers de référence présents dans docs/preuves/, regroupés par objet de vérification.
+Tableau 9 - Les 22 fichiers de référence présents dans docs/preuves/, regroupés par objet de vérification.
 
 | Objet | Fichiers de référence |
 |---|---|
@@ -293,16 +304,24 @@ Tableau 8 - Les 22 fichiers de référence présents dans docs/preuves/, regroup
 | Reprise et Delta (7) | counts_avant_apres_restart.txt ; checkpoint_offsets_before.txt ; checkpoint_offsets_after.txt ; restart_timing.txt ; silver_reconciliation.txt ; kafka_consumer_groups.txt ; describe_history_gold.txt |
 | Graphes et restitution (7) | graph_inventory.txt ; graph_evaluation.txt ; graphframes_motifs.txt ; graphx_pagerank_top.txt ; comparaison_degres.txt ; cas_suspects.csv ; sous_graphe_suspect.png |
 
-Les trois captures **spark_master_ui.png, spark_dag_partie2.png et spark_stages_partie3.png** portent l'ensemble à **25 fichiers**. Les extraits du rapport conservent leurs données ; les originaux restent consultables dans le dépôt. La page de garde utilise les logos institutionnels fournis. Les chiffres sont rapprochés des sorties batch, du journal de reprise et des exports de graphes ; aucune mesure nouvelle n'est attribuée à la seule régénération du PDF.
+Les trois captures **spark_master_ui.png, spark_dag_partie2.png et spark_stages_partie3.png** portent l'ensemble à **25 fichiers**. Nous conservons les originaux dans le dépôt et rapprochons les résultats des sorties batch, des contrôles de reprise et des exports de graphes.
 
 ## Références bibliographiques
 
-[1] Apache Spark. *Structured Streaming Programming Guide*, documentation 3.5.6 (même branche 3.5 ; exécution en 3.5.3). [spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html](https://spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html).
+[1] Apache Spark. *Cluster Mode Overview*. Documentation 3.5.6. [Guide du cluster](https://spark.apache.org/docs/3.5.6/cluster-overview.html).
 
-[2] Apache Spark. *GraphX Programming Guide*, documentation 3.5.6. [spark.apache.org/docs/3.5.6/graphx-programming-guide.html](https://spark.apache.org/docs/3.5.6/graphx-programming-guide.html).
+[2] Apache Spark. *RDD Programming Guide*. Documentation 3.5.6. [Guide RDD](https://spark.apache.org/docs/3.5.6/rdd-programming-guide.html).
 
-[3] Delta Lake. *Releases - Compatibility with Apache Spark* : Delta 3.2.x compatible Spark 3.5.x. [docs.delta.io/releases/](https://docs.delta.io/releases/).
+[3] Apache Spark. *Spark SQL, DataFrames and Datasets Guide*. Documentation 3.5.6. [Guide SQL](https://spark.apache.org/docs/3.5.6/sql-programming-guide.html).
 
-[4] GraphFrames. *Release 0.8.3*, code et distribution. [github.com/graphframes/graphframes/releases/tag/v0.8.3](https://github.com/graphframes/graphframes/releases/tag/v0.8.3).
+[4] Zaharia, M., et al. *Apache Spark: A Unified Engine for Big Data Processing*. Communications of the ACM, 59(11), 56-65, 2016. DOI : 10.1145/2934664. [Article](https://www.databricks.com/sites/default/files/2018/12/Apache-Spark-A-Unified-Engine-for-Big-Data-Processing.pdf).
 
-Les références en ligne ont été vérifiées le 8 décembre 2026. Les versions effectivement utilisées restent celles du tableau 6 et des fichiers de configuration du dépôt.
+[5] Apache Spark. *Structured Streaming Programming Guide*. Documentation 3.5.6. [Guide streaming](https://spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html).
+
+[6] Delta Lake. *Compatibility with Apache Spark* et *Table streaming reads and writes*. [Compatibilité](https://docs.delta.io/releases/) ; [écritures streaming](https://docs.delta.io/delta-streaming/).
+
+[7] GraphFrames. *Motif finding* et distribution 0.8.3. [Motifs](https://graphframes.io/04-user-guide/04-motif-finding.html) ; [version 0.8.3](https://github.com/graphframes/graphframes/releases/tag/v0.8.3).
+
+[8] Apache Spark. *GraphX Programming Guide*. Documentation 3.5.6. [Guide GraphX](https://spark.apache.org/docs/3.5.6/graphx-programming-guide.html).
+
+Nous avons consulté les références en ligne le 8 décembre 2026. Les guides Spark concernent la branche 3.5.6 ; notre exécution utilise Spark 3.5.3 et les dépendances du tableau 6.

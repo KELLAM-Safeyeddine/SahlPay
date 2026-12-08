@@ -8,7 +8,7 @@ from PIL import Image as PILImage, ImageChops
 from pypdf import PdfReader
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
@@ -42,13 +42,16 @@ pdfmetrics.registerFontFamily("Report", normal="Report", bold="ReportBold",
                               italic="Report", boldItalic="ReportBold")
 STYLES = {
     "body": ParagraphStyle("Body", fontName="Report", fontSize=9.1,
-                           leading=12.4, spaceAfter=6, alignment=TA_JUSTIFY,
+                           leading=12.4, spaceAfter=6, alignment=TA_LEFT,
                            textColor=INK, splitLongWords=True),
     "title": ParagraphStyle("Title", fontName="ReportBold", fontSize=18,
                             leading=22, spaceAfter=12, textColor=INK),
     "section": ParagraphStyle("Section", fontName="ReportBold", fontSize=10.5,
                               leading=14, spaceBefore=7, spaceAfter=5,
                               keepWithNext=True, textColor=GREEN),
+    "subpart": ParagraphStyle("Subpart", fontName="ReportBold", fontSize=13,
+                              leading=17, spaceAfter=9, keepWithNext=True,
+                              textColor=GREEN),
     "caption": ParagraphStyle("Caption", fontName="Report", fontSize=7.7,
                               leading=10, spaceBefore=4, spaceAfter=8,
                               textColor=MUTED),
@@ -58,6 +61,9 @@ STYLES = {
                           leading=16, spaceBefore=3, textColor=INK),
 }
 STYLES["note"] = ParagraphStyle("Note", parent=STYLES["body"], alignment=TA_LEFT)
+STYLES["toc_subpart"] = ParagraphStyle("TOCSubpart", parent=STYLES["toc"],
+                                      fontSize=9.5, leading=14, leftIndent=14,
+                                      spaceBefore=1)
 
 
 def inline(value):
@@ -66,7 +72,10 @@ def inline(value):
                    r'<link href="\2" color="#127457">\1</link>', value)
     value = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", value)
     value = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<i>\1</i>", value)
-    return re.sub(r"`(.+?)`", r'<font name="Courier" size="8">\1</font>', value)
+    value = re.sub(r"`(.+?)`", r'<font name="Courier" size="8">\1</font>', value)
+    if not re.match(r"^\[\d+\] ", value):
+        value = re.sub(r"\[(\d+)\]", r'<link href="#ref-\1" color="#127457">[\1]</link>', value)
+    return value
 
 
 def paragraph(text, style="body"):
@@ -209,7 +218,7 @@ def figure(kind):
         return excerpts(PROOFS / "spark_stages_partie3.png",
                         (10, 257, 617, 411), (1200, 257, 1425, 411), 0.59)
     if kind == "suspect":
-        return raster(PROOFS / "sous_graphe_suspect.png", 315, trim=True)
+        return raster(PROOFS / "sous_graphe_suspect.png", 265, trim=True)
     raise ValueError(kind)
 
 
@@ -234,12 +243,18 @@ def header_footer(canvas, document):
 
 class ReportDocument(BaseDocTemplate):
     def afterFlowable(self, flowable):
-        if isinstance(flowable, Paragraph) and flowable.style.name == "Title" and self.page > 1:
+        if not isinstance(flowable, Paragraph):
+            return
+        reference = re.match(r"^\[(\d+)\] ", flowable.getPlainText())
+        if reference:
+            self.canv.bookmarkPage(f"ref-{reference.group(1)}")
+        if flowable.style.name in {"Title", "Subpart"} and self.page > 1:
             text = flowable.getPlainText()
-            key = f"section-{self.page}"
+            level = 1 if flowable.style.name == "Subpart" else 0
+            key = f"section-{self.page}-{level}"
             self.canv.bookmarkPage(key)
-            self.canv.addOutlineEntry(text, key, 0)
-            self.notify("TOCEntry", (0, text, self.page - 1, key))
+            self.canv.addOutlineEntry(text, key, level)
+            self.notify("TOCEntry", (level, text, self.page - 1, key))
 
 
 def cover(lines):
@@ -286,7 +301,8 @@ def markdown_table(lines, number):
             rows.append([paragraph(("**" + cell + "**") if not rows else cell, "table") for cell in cells])
     proportions = {1: [0.32, 0.36, 0.32], 2: [0.65, 0.35], 3: [0.22, 0.78],
                    4: [0.31, 0.48, 0.21], 5: [0.54, 0.23, 0.23],
-                   6: [0.35, 0.65], 7: [0.36, 0.4, 0.24], 8: [0.27, 0.73]}
+                   6: [0.35, 0.65], 7: [0.25, 0.25, 0.27, 0.23],
+                   8: [0.36, 0.4, 0.24], 9: [0.27, 0.73]}
     table = Table(rows, colWidths=[WIDTH * ratio for ratio in proportions[number]],
                   repeatRows=1, hAlign="LEFT")
     table.setStyle(TableStyle([
@@ -318,7 +334,7 @@ def build():
                 continue
             if line == "{{toc}}":
                 toc = TableOfContents()
-                toc.levelStyles = [STYLES["toc"]]
+                toc.levelStyles = [STYLES["toc"], STYLES["toc_subpart"]]
                 story.extend([toc, Spacer(1, 12)])
             elif line.startswith("{{"):
                 category, kind = line.strip("{}").split(":")
@@ -339,6 +355,8 @@ def build():
                     i += 1
                 story.append(KeepTogether([caption, markdown_table(table_lines, table_number), Spacer(1, 6)]))
                 continue
+            elif re.match(r"^#{1,2} 6\.[12] ", line):
+                story.append(paragraph(line.lstrip("# "), "subpart"))
             elif line.startswith("# "):
                 story.append(paragraph(line[2:], "title"))
             elif line.startswith("## "):

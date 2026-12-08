@@ -243,7 +243,7 @@ Les originaux sont conservés. Le rapport présente des extraits agrandis, expli
 
 ## Rapport et preuves de la section 4.1
 
-Nous fournissons le [rapport PDF](../rapport/rapport_sahlpay.pdf), sa [source](../rapport/rapport.md), son [script de mise en page](../rapport/build_report.py), ses dépendances et les logos dans `rapport/assets/` : **dix pages, couverture comprise**, dont une seule pour la Partie 1. La couverture non numérotée comporte les logos EMSI et Honoris, les noms du binôme et de l’encadrant. La table des matières, les neuf figures légendées et les huit tableaux structurent les six parties. Nous régénérons le PDF depuis la racine avec Python 3.10+ sur Windows (Arial) ou Linux (DejaVu Sans) :
+Nous fournissons le [rapport PDF](../rapport/rapport_sahlpay.pdf), sa [source](../rapport/rapport.md), son [script de mise en page](../rapport/build_report.py), ses dépendances et les logos dans `rapport/assets/` : **dix pages, couverture comprise**, dont une seule pour la Partie 1. La couverture non numérotée comporte les logos EMSI et Honoris, les noms du binôme et de l’encadrant. La table des matières, les neuf figures légendées et les neuf tableaux structurent les six parties. Nous régénérons le PDF depuis la racine avec Python 3.10+ sur Windows (Arial) ou Linux (DejaVu Sans) :
 
 ```bash
 python -m pip install -r rapport/requirements.txt

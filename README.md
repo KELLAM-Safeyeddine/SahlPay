@@ -32,7 +32,7 @@ Nous simulons la source API/PostgreSQL avec notre producteur Python. Nous utilis
 | Notre équipe | Cadre académique |
 |---|---|
 | **KELLAM Safeyeddine · TOURAS Adam** | Ingénierie Data et Intelligence Artificielle · Groupe **5IASD-1** |
-| Encadrement : **Mr Emmanuel Nzobantou** | École Marocaine des Sciences de l'Ingénieur · **2026-2027** |
+| Encadrement : **M. Emmanuel Nzobantou** | École Marocaine des Sciences de l'Ingénieur · **2026-2027** |
 
 ## Table des matières
 
