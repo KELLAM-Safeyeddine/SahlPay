@@ -323,5 +323,3 @@ Les trois captures **spark_master_ui.png, spark_dag_partie2.png et spark_stages_
 [7] GraphFrames. *Motif finding* et distribution 0.8.3. [Motifs](https://graphframes.io/04-user-guide/04-motif-finding.html) ; [version 0.8.3](https://github.com/graphframes/graphframes/releases/tag/v0.8.3).
 
 [8] Apache Spark. *GraphX Programming Guide*. Documentation 3.5.6. [Guide GraphX](https://spark.apache.org/docs/3.5.6/graphx-programming-guide.html).
-
-Nous avons consulté les références en ligne le 8 décembre 2026. Les guides Spark concernent la branche 3.5.6 ; notre exécution utilise Spark 3.5.3 et les dépendances du tableau 6.
